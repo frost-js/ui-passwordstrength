@@ -4,7 +4,7 @@ test.describe('PasswordStrength forms', () => {
     test.describe('reset', () => {
         test.beforeEach(async ({ page }) => {
             await page.clock.install({ time: 0 });
-            await page.clock.pauseAt(1000);
+            await page.clock.pauseAt(60000);
             await page.evaluate(() => {
                 $.setHtml(document.body, '<form id="form"><div id="field"><input id="password" type="password" value="A1!"></div></form>');
                 window.passwordStrengthResetCalls = 0;
@@ -113,4 +113,47 @@ test.describe('PasswordStrength forms', () => {
             await expect(page.locator('#field2 .progress-bar')).toHaveText('Very Strong');
         });
     });
+});
+
+test.describe('PasswordStrength form ownership', () => {
+    for (const placement of ['inside', 'outside']) {
+        test(`keeps the value and validity in sync ${placement} the owning form`, async ({ page }) => {
+            const instance = await page.evaluateHandle((placement) => {
+                $.setHtml(document.body,
+                    '<form id="owner"><label for="field">Password</label>' +
+                    '<input type="password" id="field" name="password" required>' +
+                    '<button type="reset">Reset</button></form>',
+                );
+
+                const field = $.findOne('#field');
+                if (placement === 'outside') {
+                    field.setAttribute('form', 'owner');
+                    document.body.append(field);
+                }
+
+                return UI.PasswordStrength.init(field);
+            }, placement);
+
+            const readState = () => instance.evaluate((control) => {
+                const form = $.findOne('#owner');
+                return {
+                    value: control.getStrength(),
+                    submitted: new FormData(form).get('password'),
+                    valid: form.checkValidity(),
+                };
+            });
+
+            const initial = { value: 0, submitted: '', valid: false };
+            expect(await readState()).toEqual(initial);
+
+            const password = page.getByLabel('Password');
+            await password.click();
+            await password.pressSequentially('CorrectHorseBatteryStaple');
+            await expect(page.getByText('Very Strong')).toBeVisible();
+
+            await expect.poll(readState).toEqual({ value: 100, submitted: 'CorrectHorseBatteryStaple', valid: true });
+            await page.getByRole('button', { name: 'Reset' }).click();
+            await expect.poll(readState).toEqual(initial);
+        });
+    }
 });
