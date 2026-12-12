@@ -101,6 +101,17 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 	*/
 	var getCharacterType = (character) => characterTypes.find(({ pattern }) => pattern.test(character))?.type || "symbol";
 	/**
+	* Gets the score for a common password.
+	* @param {string} password The normalized password.
+	* @param {string[]} commonPasswords The common passwords.
+	* @returns {number|null} The common-password score.
+	*/
+	var getCommonPasswordStrength = (password, commonPasswords) => {
+		const common = new Set(commonPasswords.map(normalizePassword));
+		if (common.has(password)) return 0;
+		return common.isDisjointFrom(getPasswordVariants(password)) ? null : 5;
+	};
+	/**
 	* Gets a length-based password strength.
 	* @param {string[]} characters The password characters.
 	* @returns {number} The password strength.
@@ -111,28 +122,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		const diversity = new Set(characters.map(getCharacterType)).size;
 		return Math.min(score + (diversity - 1) * 2, band.max);
 	};
-	/**
-	* Gets the smallest repeated pattern.
-	* @param {string[]} characters The password characters.
-	* @returns {string[]|null} The repeated pattern.
-	*/
-	var getRepeatedPattern = (characters) => {
-		const maxLength = Math.floor(characters.length / 2);
-		for (let length = 1; length <= maxLength; length++) if (characters.length % length === 0 && characters.every((character, index) => character === characters[index % length])) return characters.slice(0, length);
-		return null;
-	};
-	/**
-	* Normalizes common password matching.
-	* @param {string} password The password.
-	* @returns {string} The normalized password.
-	*/
-	var normalizePassword = (password) => String(password).normalize("NFKC").toLowerCase();
-	/**
-	* Normalizes common leet substitutions.
-	* @param {string} password The password.
-	* @returns {string} The normalized password.
-	*/
-	var normalizeLeet = (password) => Array.from(password, (character) => leetCharacters[character] || character).join("");
 	/**
 	* Gets normalized variants used to match common passwords.
 	* @param {string} password The normalized password.
@@ -150,26 +139,28 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		]);
 	};
 	/**
-	* Gets the score for a common password.
-	* @param {string} password The normalized password.
-	* @param {string[]} commonPasswords The common passwords.
-	* @returns {number|null} The common-password score.
+	* Gets the number of characters in predictable patterns.
+	* @param {string[]} characters The password characters.
+	* @returns {number} The number of predictable characters.
 	*/
-	var getCommonPasswordStrength = (password, commonPasswords) => {
-		const common = new Set(commonPasswords.map(normalizePassword));
-		if (common.has(password)) return 0;
-		return common.isDisjointFrom(getPasswordVariants(password)) ? null : 5;
+	var getPredictableCount = (characters) => {
+		const indices = /* @__PURE__ */ new Set();
+		for (let i = 0; i + 2 < characters.length; i++) if (isPredictable(characters.slice(i, i + 3))) {
+			indices.add(i);
+			indices.add(i + 1);
+			indices.add(i + 2);
+		}
+		return indices.size;
 	};
 	/**
-	* Checks whether characters form an ascending or descending sequence.
+	* Gets the smallest repeated pattern.
 	* @param {string[]} characters The password characters.
-	* @returns {boolean} Whether the characters form a sequence.
+	* @returns {string[]|null} The repeated pattern.
 	*/
-	var isSequence = (characters) => {
-		const [first, second, third] = characters.map((character) => character.toLowerCase());
-		const type = getCharacterType(first);
-		const direction = second.codePointAt(0) - first.codePointAt(0);
-		return ["lower", "number"].includes(type) && getCharacterType(second) === type && getCharacterType(third) === type && Math.abs(direction) === 1 && third.codePointAt(0) - second.codePointAt(0) === direction;
+	var getRepeatedPattern = (characters) => {
+		const maxLength = Math.floor(characters.length / 2);
+		for (let length = 1; length <= maxLength; length++) if (characters.length % length === 0 && characters.every((character, index) => character === characters[index % length])) return characters.slice(0, length);
+		return null;
 	};
 	/**
 	* Checks whether characters form a keyboard sequence.
@@ -187,19 +178,28 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 	*/
 	var isPredictable = (characters) => new Set(characters).size === 1 || isSequence(characters) || isKeyboardSequence(characters);
 	/**
-	* Gets the number of characters in predictable patterns.
+	* Checks whether characters form an ascending or descending sequence.
 	* @param {string[]} characters The password characters.
-	* @returns {number} The number of predictable characters.
+	* @returns {boolean} Whether the characters form a sequence.
 	*/
-	var getPredictableCount = (characters) => {
-		const indices = /* @__PURE__ */ new Set();
-		for (let i = 0; i + 2 < characters.length; i++) if (isPredictable(characters.slice(i, i + 3))) {
-			indices.add(i);
-			indices.add(i + 1);
-			indices.add(i + 2);
-		}
-		return indices.size;
+	var isSequence = (characters) => {
+		const [first, second, third] = characters.map((character) => character.toLowerCase());
+		const type = getCharacterType(first);
+		const direction = second.codePointAt(0) - first.codePointAt(0);
+		return ["lower", "number"].includes(type) && getCharacterType(second) === type && getCharacterType(third) === type && Math.abs(direction) === 1 && third.codePointAt(0) - second.codePointAt(0) === direction;
 	};
+	/**
+	* Normalizes common leet substitutions.
+	* @param {string} password The password.
+	* @returns {string} The normalized password.
+	*/
+	var normalizeLeet = (password) => Array.from(password, (character) => leetCharacters[character] || character).join("");
+	/**
+	* Normalizes common password matching.
+	* @param {string} password The password.
+	* @returns {string} The normalized password.
+	*/
+	var normalizePassword = (password) => String(password).normalize("NFKC").toLowerCase();
 	/**
 	* Calculates the strength of a password.
 	* @param {string} password The password.
