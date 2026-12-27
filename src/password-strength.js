@@ -91,7 +91,6 @@ export default class PasswordStrength extends BaseComponent {
 
     #container = null;
     #describedBy;
-    #form = null;
     #progress = null;
     #progressBar = null;
 
@@ -120,8 +119,6 @@ export default class PasswordStrength extends BaseComponent {
 
         try {
             this.#describedBy = $.getAttribute(this.node, 'aria-describedby');
-
-            this.#form = $.getProperty(this.node, 'form');
 
             if (this.options.container) {
                 this.#container = $.findOne(this.options.container);
@@ -153,7 +150,6 @@ export default class PasswordStrength extends BaseComponent {
         }
 
         this.#container = null;
-        this.#form = null;
         this.#progress = null;
         this.#progressBar = null;
 
@@ -180,11 +176,9 @@ export default class PasswordStrength extends BaseComponent {
      * Attaches events for the PasswordStrength.
      */
     #events() {
-        if (this.#form) {
-            this.listen(this.#form, 'reset.ui.passwordstrength', (event) => {
-                this.afterFormReset(event, () => this.#refresh());
-            });
-        }
+        this.listenFormReset((event) => {
+            this.afterFormReset(event, () => this.#refresh());
+        });
 
         this.listen(this.node, 'input.ui.passwordstrength', () => {
             this.#refresh();

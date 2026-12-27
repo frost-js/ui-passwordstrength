@@ -307,7 +307,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		};
 		#container = null;
 		#describedBy;
-		#form = null;
 		#progress = null;
 		#progressBar = null;
 		/**
@@ -330,7 +329,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			super(node, options);
 			try {
 				this.#describedBy = _fr0st_query.default.getAttribute(this.node, "aria-describedby");
-				this.#form = _fr0st_query.default.getProperty(this.node, "form");
 				if (this.options.container) this.#container = _fr0st_query.default.findOne(this.options.container);
 				else this.#container = _fr0st_query.default.closest(this.node, ":not(.form-input):not(.input-group)").shift();
 				this.#render();
@@ -348,7 +346,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			if (this.#describedBy === null) _fr0st_query.default.removeAttribute(this.node, "aria-describedby");
 			else _fr0st_query.default.setAttribute(this.node, { "aria-describedby": this.#describedBy });
 			this.#container = null;
-			this.#form = null;
 			this.#progress = null;
 			this.#progressBar = null;
 			super.dispose();
@@ -366,7 +363,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Attaches events for the PasswordStrength.
 		*/
 		#events() {
-			if (this.#form) this.listen(this.#form, "reset.ui.passwordstrength", (event) => {
+			this.listenFormReset((event) => {
 				this.afterFormReset(event, () => this.#refresh());
 			});
 			this.listen(this.node, "input.ui.passwordstrength", () => {
