@@ -1,6 +1,18 @@
 import { expect, test } from '#test';
 
 test.describe('PasswordStrength.getStrength', () => {
+    test('scores variants without newer Set methods', async ({ page }) => {
+        const scores = await page.evaluate(() => {
+            delete Set.prototype.isDisjointFrom;
+            return [
+                UI.PasswordStrength.getStrength('password1', ['password']),
+                UI.PasswordStrength.getStrength('Diverse.words.42', []),
+            ];
+        });
+        expect(scores[0]).toBe(5);
+        expect(scores[1]).toBeGreaterThan(5);
+    });
+
     test.describe('representative scores', () => {
         for (const { password, expected } of [
             { password: '', expected: 0 },

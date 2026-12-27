@@ -78,7 +78,8 @@ var getCharacterType = (character) => characterTypes.find(({ pattern }) => patte
 var getCommonPasswordStrength = (password, commonPasswords) => {
 	const common = new Set(commonPasswords.map(normalizePassword));
 	if (common.has(password)) return 0;
-	return common.isDisjointFrom(getPasswordVariants(password)) ? null : 5;
+	for (const variant of getPasswordVariants(password)) if (common.has(variant)) return 5;
+	return null;
 };
 /**
 * Gets a length-based password strength.

@@ -61,7 +61,13 @@ const getCommonPasswordStrength = (password, commonPasswords) => {
         return 0;
     }
 
-    return common.isDisjointFrom(getPasswordVariants(password)) ? null : 5;
+    for (const variant of getPasswordVariants(password)) {
+        if (common.has(variant)) {
+            return 5;
+        }
+    }
+
+    return null;
 };
 
 /**
