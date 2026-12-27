@@ -2,8 +2,6 @@ import $ from '@fr0st/query';
 import { BaseComponent, generateId } from '@fr0st/ui';
 import { getStrength } from './strength.js';
 
-const window = $.getWindow();
-
 /**
  * @typedef {object} PasswordStrengthLevel
  * @property {string} class The CSS class applied to the progress bar.
@@ -184,11 +182,7 @@ export default class PasswordStrength extends BaseComponent {
     #events() {
         if (this.#form) {
             this.listen(this.#form, 'reset.ui.passwordstrength', (event) => {
-                window.setTimeout(() => {
-                    if (this.node && !event.defaultPrevented) {
-                        this.#refresh();
-                    }
-                }, 0);
+                this.afterFormReset(event, () => this.#refresh());
             });
         }
 
