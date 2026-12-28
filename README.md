@@ -15,7 +15,7 @@ Password-strength indicator for Frost UI with configurable thresholds, semantic 
 - Automatic refresh after a form reset, unless the reset is canceled
 - Configurable ordered thresholds, labels, and Frost UI semantic color classes
 - Default or explicit progress-container placement
-- Optional UI v4 striped progress treatment
+- Optional striped progress bar
 - Accessible progress markup with reversible `aria-describedby` integration
 - Public instance and static scoring methods with an optional custom scorer
 - Configurable common-password penalties with a small built-in list
@@ -144,7 +144,7 @@ Supplied `levels` and `commonPasswords` arrays replace the corresponding default
 | `scorer` | `(password, commonPasswords) => number` | Built-in scorer | Calculate a score for the current password. Results are normalized and clamped between `0` and `100`. |
 | `striped` | `boolean` | `false` | Apply UI's `progress-bar-striped` class to the generated progress bar. |
 
-The default common-password list is intentionally small to keep the bundle lightweight. Pass `commonPasswords: []` to disable list matching while retaining the other scoring rules. To extend the default list with application-specific terms, include the defaults explicitly:
+The default list covers only a small set of common passwords. Pass `commonPasswords: []` to disable list matching while retaining the other scoring rules. To extend the default list with application-specific terms, include the defaults explicitly:
 
 ```js
 PasswordStrength.init(node, {
@@ -156,7 +156,7 @@ PasswordStrength.init(node, {
 });
 ```
 
-Provide `scorer` to replace the built-in heuristic without adding a scoring dependency to the base bundle. The callback receives the current password and resolved `commonPasswords` option:
+Provide `scorer` to replace the built-in scoring rules. The callback receives the current password and resolved `commonPasswords` option:
 
 ```js
 PasswordStrength.init(node, {
@@ -233,6 +233,7 @@ Data attributes configure options; they do not initialize PasswordStrength by th
 
 | Method | Returns | Description |
 | --- | --- | --- |
+| `PasswordStrength.getInstance(node)` | `PasswordStrength \| null` | Look up the existing instance without creating one. |
 | `PasswordStrength.init(node, options?)` | `PasswordStrength` | Return the existing instance for an element or create one. |
 | `dispose()` | `void` | Remove generated markup, input and form-reset listeners, and registered component state, then restore the original ARIA state. |
 | `getStrength()` | `number` | Score the instance input's current value from `0` to `100`. |
@@ -298,7 +299,7 @@ const score = $('#password').passwordstrength('getStrength');
 $('#password').passwordstrength('dispose');
 ```
 
-Pass an options object to initialize every matched element, or pass a public method name followed by its arguments. The first component or method result is returned.
+Pass options to initialize each matched element or a method name followed by its arguments. The call returns the first instance or method result and does not support chaining. Calling `dispose` skips elements without an instance. Other methods initialize missing instances automatically.
 
 ## Accessibility
 
@@ -324,23 +325,9 @@ PasswordStrength uses Frost UI progress and semantic color classes. Labels and p
 
 ## Development
 
-Install dependencies with `npm ci`, then install Playwright browsers with `npx playwright install --with-deps`.
+From a source checkout, run `npm ci` and `npm run build`, then open [the demo](./demo/index.html) in your browser. The demo loads its dependencies from jsDelivr.
 
-```bash
-npm test
-npm run lint
-npm run build
-```
-
-`npm test` rebuilds the bundles, then runs the Playwright suite in Chromium, Firefox, and WebKit. `npm run test:browser` runs the suite against the existing bundles, so rebuild after changing source files.
-
-After building, `npm run test:coverage` runs Chromium tests and writes coverage reports to `coverage/`.
-
-The test server uses port `3012` by default. Set `PORT` to use a different port.
-
-`npm run test:headed` and `npm run test:ui` also use the existing bundles and open headed browsers or the Playwright UI.
-
-After building, open [`demo/index.html`](./demo/index.html) in your browser. The demo uses the local build and loads its dependencies from jsDelivr.
+See [Contributing](./CONTRIBUTING.md) for linting and test instructions.
 
 ## License
 
